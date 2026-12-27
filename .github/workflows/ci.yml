@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          min_version: 2026.12.19
+      - run: mise run test
+      - name: dist/ is built from src/
+        run: |
+          mise run build
+          git add --intent-to-add dist
+          git diff --exit-code --stat -- dist
+
+  # The action itself, in two jobs on two runners: what the first builds, the second does not.
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: write
+    steps: &self-test
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          min_version: 2026.12.19
+          install_args: go
+      - uses: ./
+        with:
+          name: self-test-${{ github.run_id }}-${{ github.run_attempt }}
+          save: ${{ github.job == 'save' && 'always' || 'never' }}
+      - name: Test the example
+        working-directory: example
+        env:
+          # The second job has no network for modules and must reuse the test's result.
+          GOPROXY: ${{ github.job == 'restore' && 'off' || 'https://proxy.golang.org' }}
+          WANT: ${{ github.job == 'restore' && '(cached)' || 'ok' }}
+        run: |
+          go build -v ./... 2>&1 | tee "$RUNNER_TEMP/built"
+          go test ./... | tee "$RUNNER_TEMP/tested"
+          grep -F "$WANT" "$RUNNER_TEMP/tested"
+          if [ "$GITHUB_JOB" = restore ] && [ -s "$RUNNER_TEMP/built" ]; then
+            echo 'the second job compiled again'
+            exit 1
+          fi
+
+  restore:
+    needs: save
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps: *self-test

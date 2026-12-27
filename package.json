@@ -1,0 +1,17 @@
+{
+  "name": "go-cache-action",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "packageManager": "pnpm@12.31.0",
+  "dependencies": {
+    "@actions/cache": "6.3.0",
+    "@actions/core": "3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "rolldown": "1.6.0",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  }
+}
