@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer push to a pull request supersedes the older run; a run on main always finishes.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -47,6 +52,8 @@ jobs:
           save: ${{ github.job == 'save' && 'always' || 'never' }}
       - name: Test the example
         working-directory: example
+        # With pipefail: a failed build or test is not hidden by tee.
+        shell: bash
         env:
           # The second job has no network for modules and must reuse the test's result.
           GOPROXY: ${{ github.job == 'restore' && 'off' || 'https://proxy.golang.org' }}

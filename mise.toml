@@ -1,6 +1,7 @@
 min_version = "2026.12.19"
 
 [tools]
+arbitre = "3.1.0"
 go = "1.27.5"
 # The version GitHub runs the action with (`using: node24`).
 node = "24.24.0"
@@ -11,5 +12,5 @@ description = "Bundle src/ into dist/, which GitHub runs as it is committed"
 run = ["pnpm install --frozen-lockfile", "pnpm exec rolldown --config"]
 
 [tasks.test]
-description = "Typecheck and test"
-run = ["pnpm install --frozen-lockfile", "pnpm exec tsc", "pnpm exec vitest run"]
+description = "Check the workflows, typecheck and test"
+run = ["arbitre", "pnpm install --frozen-lockfile", "pnpm exec tsc", "pnpm exec vitest run"]
