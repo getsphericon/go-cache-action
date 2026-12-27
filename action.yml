@@ -1,0 +1,34 @@
+name: Go cache with trimming
+description: Restore, trim and save the Go module and build caches
+author: getsphericon
+
+inputs:
+  name:
+    description: >
+      The name of the build cache. Each job that builds something of its own takes a name of its own,
+      the legs of a matrix too. The id of the job by default.
+    required: false
+    default: ${{ github.job }}
+  save:
+    description: >
+      `auto` saves the caches on the default branch and, on a pull request, what the job used beyond
+      them, for the next run of the same pull request. `always` saves the caches on any ref. `never`
+      only restores.
+    required: false
+    default: auto
+  token:
+    description: >
+      Deletes the entries a newer one replaces, which takes the `actions: write` permission. Without
+      it they stay until GitHub evicts them.
+    required: false
+    default: ${{ github.token }}
+  job-status:
+    description: Not to be set. Tells the last step whether the job has failed.
+    required: false
+    default: ${{ job.status }}
+
+runs:
+  using: node24
+  main: dist/main.js
+  post: dist/post.js
+  post-if: success() || failure()
