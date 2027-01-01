@@ -1,7 +1,7 @@
 min_version = "2026.12.23"
 
 [tools]
-arbitre = "3.1.0"
+arbitre = "3.3.0"
 go = "1.27.5"
 # The version GitHub runs the action with (`using: node24`).
 node = "24.24.0"
